@@ -15,8 +15,10 @@ from typing import BinaryIO, Iterable, Sequence
 import pikepdf
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import NameObject, TextStringObject
+from PIL import Image, ImageOps, UnidentifiedImageError
 from reportlab.lib.colors import HexColor
-from reportlab.lib.pagesizes import letter
+from reportlab.lib.pagesizes import landscape, letter
+from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
@@ -26,6 +28,8 @@ PAGE_WIDTH, PAGE_HEIGHT = letter
 FIRST_PAGE_CAPACITY = 10
 CONTINUATION_PAGE_CAPACITY = 15
 LOGGER = logging.getLogger(__name__)
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg"}
+IMAGE_MARGIN = 36  # half an inch around each image
 
 
 class CombineError(ValueError):
@@ -234,6 +238,47 @@ def _create_cover(
     return buffer
 
 
+def is_image_file(filename: str) -> bool:
+    return Path(filename or "").suffix.lower() in IMAGE_EXTENSIONS
+
+
+def image_to_pdf(data: bytes, filename: str) -> bytes:
+    """Place one image on one letter page (portrait or landscape to suit it), centered and scaled to fit."""
+    try:
+        with Image.open(io.BytesIO(data)) as opened:
+            rotated = opened.getexif().get(0x0112, 1) not in (0, 1)  # EXIF orientation tag
+            image = ImageOps.exif_transpose(opened)  # honour phone-camera rotation
+            image.load()
+    except (UnidentifiedImageError, OSError) as exc:
+        raise CombineError(f"{filename} could not be read as an image.") from exc
+
+    if image.mode not in ("RGB", "RGBA", "L", "LA"):
+        image = image.convert("RGBA" if "transparency" in image.info or image.mode == "P" else "RGB")
+    if Path(filename).suffix.lower() in (".jpg", ".jpeg") and not rotated:
+        source = ImageReader(io.BytesIO(data))  # embed the original JPEG bytes unchanged
+    else:
+        source = ImageReader(image)
+
+    width, height = image.size
+    page_size = landscape(letter) if width > height else letter
+    page_width, page_height = page_size
+    scale = min((page_width - 2 * IMAGE_MARGIN) / width, (page_height - 2 * IMAGE_MARGIN) / height)
+    draw_width, draw_height = width * scale, height * scale
+
+    buffer = io.BytesIO()
+    pdf = canvas.Canvas(buffer, pagesize=page_size, pageCompression=1)
+    pdf.drawImage(
+        source,
+        (page_width - draw_width) / 2,
+        (page_height - draw_height) / 2,
+        width=draw_width,
+        height=draw_height,
+        mask="auto",
+    )
+    pdf.save()
+    return buffer.getvalue()
+
+
 def _read_pdf(data: bytes, filename: str) -> tuple[PdfReader, int]:
     reader = PdfReader(io.BytesIO(data), strict=False)
     if reader.is_encrypted:
@@ -283,6 +328,8 @@ def inspect_sources(
         try:
             source.stream.seek(0)
             data = source.stream.read()
+            if is_image_file(filename):
+                data = image_to_pdf(data, filename)
             reader, page_count = _read_pdf(data, filename)
         except CombineError:
             raise
@@ -303,7 +350,7 @@ def inspect_sources(
         inspected.append((source, reader, selected_pages))
         total_pages += len(selected_pages)
     if not inspected:
-        raise CombineError("Choose at least one PDF to combine.")
+        raise CombineError("Choose at least one PDF or image to combine.")
     return inspected, total_pages
 
 
@@ -358,7 +405,7 @@ def combine_documents(
         {
             "/Title": title,
             "/Author": "PDF Combiner",
-            "/Subject": f"Combined from {len(infos)} PDF document(s)",
+            "/Subject": f"Combined from {len(infos)} document(s)",
         }
     )
     output = io.BytesIO()

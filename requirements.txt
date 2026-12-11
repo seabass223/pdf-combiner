@@ -2,4 +2,4 @@ Flask==3.1.2
 pypdf==6.0.0
 pikepdf==9.11.0
 reportlab==4.4.3
-
+pymupdf==2.2

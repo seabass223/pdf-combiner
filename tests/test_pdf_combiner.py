@@ -187,6 +187,39 @@ class CombineTests(unittest.TestCase):
         with self.assertRaisesRegex(CombineError, "invalid"):
             parse_page_selection("1-2;4", 5, "report.pdf")
 
+    def test_images_become_one_page_each_alongside_pdfs(self):
+        def image_bytes(size, fmt, mode="RGB", exif=None):
+            stream = io.BytesIO()
+            image = Image.new(mode, size, (200, 40, 40, 128) if mode == "RGBA" else (200, 40, 40))
+            image.save(stream, fmt, **({"exif": exif} if exif else {}))
+            stream.seek(0)
+            return stream
+
+        rotated_exif = Image.Exif()
+        rotated_exif[0x0112] = 6  # stored landscape, displayed portrait
+        output, infos = combine_documents(
+            [
+                SourceDocument(image_bytes((1600, 900), "PNG", "RGBA"), "wide.png", "Wide screenshot"),
+                SourceDocument(sample_pdf("Middle", 2), "middle.pdf", "Middle"),
+                SourceDocument(image_bytes((900, 1600), "JPEG"), "tall.jpg", "Tall photo"),
+                SourceDocument(image_bytes((1600, 900), "JPEG", exif=rotated_exif), "phone.jpeg", "Phone photo"),
+            ],
+            include_cover=True,
+        )
+        reader = PdfReader(output)
+        self.assertEqual(len(reader.pages), 1 + 1 + 2 + 1 + 1)
+        self.assertEqual([info.page_count for info in infos], [1, 2, 1, 1])
+        wide, tall, phone = reader.pages[1], reader.pages[4], reader.pages[5]
+        self.assertGreater(float(wide.mediabox.width), float(wide.mediabox.height))
+        self.assertLess(float(tall.mediabox.width), float(tall.mediabox.height))
+        self.assertLess(float(phone.mediabox.width), float(phone.mediabox.height))
+        for page in (wide, tall, phone):
+            self.assertEqual(len(page.images), 1)
+
+    def test_rejects_a_broken_image(self):
+        with self.assertRaisesRegex(CombineError, "could not be read as an image"):
+            combine_documents([SourceDocument(io.BytesIO(b"not an image"), "photo.png", "Photo")])
+
     def test_rejects_empty_input(self):
         with self.assertRaisesRegex(CombineError, "at least one"):
             combine_documents([])

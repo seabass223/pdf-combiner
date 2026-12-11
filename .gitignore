@@ -1,8 +1,30 @@
+# Python
 __pycache__/
 *.py[cod]
-.venv/
 .pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Virtual envs (may be directory junctions)
+.venv
+.venv*/
+*.devstore-old/
+
+# Build output (Local Build Protocol)
+/dist/
+
+# Runtime / scratch output
 output/
 tmp/
+*.log
 
-/dist/
+# Local environment and editor files
+.env
+.env.*
+.claude/settings.local.json
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

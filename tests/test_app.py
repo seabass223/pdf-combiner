@@ -49,6 +49,19 @@ class AppTests(unittest.TestCase):
         self.assertIn('filename="test-book.pdf"', response.headers["Content-Disposition"])
         self.assertEqual(len(PdfReader(io.BytesIO(response.data)).pages), 3)
 
+    def test_combine_accepts_images(self):
+        from PIL import Image
+        image = io.BytesIO()
+        Image.new("RGB", (400, 300), (30, 90, 160)).save(image, "PNG")
+        image.seek(0)
+        response = self.client.post(
+            "/combine",
+            data={"files": [(one_page_pdf(), "doc.pdf"), (image, "photo.png")], "include_cover": "false"},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 200, response.data[:200])
+        self.assertEqual(len(PdfReader(io.BytesIO(response.data)).pages), 2)
+
     def test_rejects_non_pdf_extension(self):
         response = self.client.post(
             "/combine",

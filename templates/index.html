@@ -13,35 +13,39 @@
         <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
         <span>PDF COMBINER</span>
       </a>
+      <nav class="tabs" aria-label="Tools">
+        <a href="#combine" class="tab" data-tab="combine">Combine</a>
+        <a href="#redact" class="tab" data-tab="redact">Redact for AI</a>
+      </nav>
       <span class="privacy"><span class="lock">●</span> Files stay on this computer</span>
     </header>
 
-    <main>
+    <main id="view-combine" data-view="combine">
       <section class="intro">
         <p class="eyebrow">PUT EVERY PAGE IN ITS PLACE</p>
         <h1>One polished PDF.<br><em>Exactly your order.</em></h1>
-        <p class="lede">Combine reports, appendices, and attachments into a single document - with an optional cover page and accurate table of contents.</p>
+        <p class="lede">Combine reports, appendices, attachments and images into a single document - with an optional cover page and accurate table of contents.</p>
       </section>
 
       <section class="workspace" aria-label="PDF combiner">
         <div class="stage">
           <div class="stage-heading">
-            <div><span class="step">01</span><h2>Add your PDFs</h2></div>
+            <div><span class="step">01</span><h2>Add PDFs &amp; images</h2></div>
             <span id="file-count" class="count">0 files</span>
           </div>
 
           <label id="drop-zone" class="drop-zone" for="file-input">
-            <input id="file-input" type="file" accept="application/pdf,.pdf" multiple>
+            <input id="file-input" type="file" accept="application/pdf,.pdf,image/png,image/jpeg,.png,.jpg,.jpeg" multiple>
             <span class="upload-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="27" height="27"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
-            <strong>Drop PDF files here</strong>
+            <strong>Drop PDFs or images here</strong>
             <span>or <u>browse your computer</u></span>
           </label>
 
           <div id="file-list" class="file-list" aria-live="polite"></div>
-          <p id="page-range-help" class="page-range-help" hidden>Leave Pages blank for all pages. Or use: 1-5,7,9,15-20</p>
-          <button id="add-more" class="add-more" type="button" hidden>+ Add more PDFs</button>
+          <p id="page-range-help" class="page-range-help" hidden>Leave Pages blank for all pages. Or use: 1-5,7,9,15-20. PNG and JPG images become one page each.</p>
+          <button id="add-more" class="add-more" type="button" hidden>+ Add more files</button>
         </div>
 
         <aside class="options">
@@ -74,8 +78,89 @@
       </section>
     </main>
 
+    <main id="view-redact" data-view="redact" hidden>
+      <section class="intro">
+        <p class="eyebrow">SHARE THE QUESTION, NOT THE SECRETS</p>
+        <h1>Safe to share.<br><em>Nothing left behind.</em></h1>
+        <p class="lede">Remove or replace names, numbers and anything else private before you give a PDF to an AI model. The text is deleted from the file itself, not just covered, then the result is checked.</p>
+      </section>
+
+      <section class="workspace redact-workspace" aria-label="PDF redaction">
+        <div class="stage">
+          <div class="stage-heading">
+            <div><span class="step">01</span><h2>Open a PDF</h2></div>
+            <div id="redact-view-toggle" class="segmented" hidden>
+              <button type="button" data-view-mode="original" class="active">Marked up</button>
+              <button type="button" data-view-mode="redacted">Result</button>
+              <button type="button" data-view-mode="text">What the AI reads</button>
+            </div>
+          </div>
+
+          <label id="redact-drop" class="drop-zone" for="redact-input">
+            <input id="redact-input" type="file" accept="application/pdf,.pdf">
+            <span class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="27" height="27"><path d="M12 16V4m0 0L7 9m5-5 5 5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <strong>Drop a PDF here</strong>
+            <span>or <u>browse your computer</u></span>
+          </label>
+
+          <div id="redact-file" class="redact-file" hidden>
+            <span id="redact-file-name"></span>
+            <button id="redact-close" type="button" class="link-button">Open another PDF</button>
+          </div>
+          <div id="redact-warnings"></div>
+          <p id="draw-hint" class="draw-hint" hidden>Drag on a page to black out an area, such as a signature, photo or scanned text. Click a box to remove it.</p>
+          <div id="redact-pages" class="redact-pages"></div>
+          <pre id="redact-text" class="redact-text" hidden></pre>
+        </div>
+
+        <aside class="options redact-options">
+          <div class="stage-heading compact">
+            <div><span class="step">02</span><h2>Choose what to hide</h2></div>
+          </div>
+
+          <form id="rule-form" class="rule-form">
+            <label>Word or phrase<input id="rule-text" maxlength="500" placeholder="e.g. Jane Doe" autocomplete="off"></label>
+            <label>Replace with <span>optional</span><input id="rule-replacement" maxlength="200" placeholder="e.g. Person A" autocomplete="off"></label>
+            <button type="submit" class="small-button">Add</button>
+          </form>
+          <p class="hint">Leave Replace with empty to black it out. Matching ignores capital letters. Add first names and surnames separately too if they appear alone.</p>
+          <div id="rule-list" class="rule-list"></div>
+
+          <div id="suggestions-block" hidden>
+            <div class="rule"></div>
+            <div class="section-title"><strong>Found automatically</strong><button id="toggle-all" type="button" class="link-button">Select all</button></div>
+            <div id="suggestions" class="suggestions"></div>
+          </div>
+
+          <div class="rule"></div>
+          <label class="toggle-row">
+            <span><strong>Convert pages to images</strong><small>Strongest option: no text layer survives at all. The AI must read the page images.</small></span>
+            <input id="flatten" type="checkbox">
+            <span class="toggle" aria-hidden="true"></span>
+          </label>
+          <p class="hint">Always removed: document properties, author, attachments, comments, links, bookmarks, form data and scripts.</p>
+
+          <div class="rule"></div>
+          <label class="filename-label">Download as
+            <div class="filename-input"><input id="redact-output-name" value="redacted-document"><span>.pdf</span></div>
+          </label>
+          <p class="hint">Check the name: a file name can give things away too.</p>
+
+          <div id="verification" class="verification" hidden></div>
+          <button id="redact-download" class="combine-button" type="button" disabled>
+            <span>Download safe PDF</span>
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <p id="redact-status" class="status" role="status"></p>
+        </aside>
+      </section>
+    </main>
+
     <footer><span>PDF COMBINER</span><span>Private by design. Nothing is stored.</span></footer>
   </div>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <script src="{{ url_for('static', filename='redact.js') }}"></script>
 </body>
 </html>

@@ -10,6 +10,8 @@ const coverFields = document.querySelector("#cover-fields");
 const status = document.querySelector("#status");
 
 let documents = [];
+const ACCEPTED = /\.(pdf|png|jpe?g)$/i;
+const IMAGE = /\.(png|jpe?g)$/i;
 
 function humanSize(bytes) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -17,17 +19,17 @@ function humanSize(bytes) {
 }
 
 function defaultTitle(filename) {
-  return filename.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return filename.replace(/\.(pdf|png|jpe?g)$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function addFiles(files) {
   const rejected = [];
   [...files].forEach((file) => {
-    if (!file.name.toLowerCase().endsWith(".pdf")) rejected.push(file.name);
-    else documents.push({ id: crypto.randomUUID(), file, title: defaultTitle(file.name), pageRange: "" });
+    if (!ACCEPTED.test(file.name)) rejected.push(file.name);
+    else documents.push({ id: crypto.randomUUID(), file, title: defaultTitle(file.name), pageRange: "", isImage: IMAGE.test(file.name) });
   });
   render();
-  if (rejected.length) showStatus(`Skipped non-PDF file${rejected.length > 1 ? "s" : ""}: ${rejected.join(", ")}`, true);
+  if (rejected.length) showStatus(`Skipped unsupported file${rejected.length > 1 ? "s" : ""} (use PDF, PNG or JPG): ${rejected.join(", ")}`, true);
 }
 
 function render() {
@@ -52,6 +54,7 @@ function render() {
     title.addEventListener("input", () => { doc.title = title.value; });
     const pageRange = row.querySelector(".pages-input");
     pageRange.value = doc.pageRange;
+    if (doc.isImage) { pageRange.value = ""; pageRange.placeholder = "1 image page"; pageRange.disabled = true; }
     pageRange.addEventListener("input", () => { doc.pageRange = pageRange.value; });
     row.querySelector(".file-meta").textContent = `${doc.file.name} · ${humanSize(doc.file.size)}`;
     row.querySelector(".remove").addEventListener("click", () => {
@@ -124,7 +127,7 @@ combineButton.addEventListener("click", async () => {
     const response = await fetch("/combine", { method: "POST", body: form });
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}));
-      throw new Error(payload.error || "The PDFs could not be combined.");
+      throw new Error(payload.error || "The files could not be combined.");
     }
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
@@ -135,7 +138,7 @@ combineButton.addEventListener("click", async () => {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    status.textContent = `Done - ${documents.length} PDF${documents.length === 1 ? "" : "s"} combined.`;
+    status.textContent = `Done - ${documents.length} file${documents.length === 1 ? "" : "s"} combined.`;
     status.className = "status success";
   } catch (error) {
     showStatus(error.message, true);

@@ -8,7 +8,7 @@ A private, local web application for merging PDFs in a chosen order. It can add 
 
 ## Features
 
-- Drag and drop multiple PDF files
+- Drag and drop multiple PDF, PNG and JPG files (each image becomes one page, centered and scaled to fit a letter page in portrait or landscape; phone-photo rotation is respected)
 - Reorder documents before combining
 - Rename table-of-contents entries
 - Select pages from each PDF with Windows printer syntax such as `1-5,7,9,15-20` (blank means all pages)
@@ -19,6 +19,18 @@ A private, local web application for merging PDFs in a chosen order. It can add 
 - Original source page sizes and orientations are preserved
 - Automatically repairs many malformed scanner/export PDFs that still open in ordinary viewers
 - Files are processed in memory and are not stored by the app
+
+## Redact for AI
+
+The **Redact for AI** tab prepares a PDF to give to an AI model without exposing private details:
+
+- Add words or phrases to black out, or to replace with something neutral (`Jane Doe` → `Person A`)
+- Automatic suggestions for emails, SSNs, card numbers (Luhn-checked), phone numbers, IP addresses, account/ID numbers and dates, each with a numbered label such as `[EMAIL 1]`
+- Drag boxes on a page to black out signatures, photos or scanned text
+- Real removal (PyMuPDF): matched text is deleted from the page content and image pixels under boxes are erased, not just covered
+- Always strips document properties/XMP metadata, attachments, comments, links, bookmarks, form data, scripts and thumbnails, then rebuilds the file so no old copy of the content remains
+- Optional **Convert pages to images** for scans or when no text layer may survive at all
+- After every change the result is reopened and checked: you see whether any chosen item is still in the file, items that were never found, the result pages, and the text an AI would read
 
 ## Run locally
 
